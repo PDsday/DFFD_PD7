@@ -13,6 +13,8 @@
 #include "iim42652.h"
 #include "mpu6050.h"
 
+extern s16	GetCabinetTemp1(u8 CabNum);
+extern s16	GetCabinetTemp(u8 CabNum);
 union DEFECT_FLAGH DefectFlagInH;				//H故障源
 union DEFECT_FLAGH DefectCodeH;					//H故障码最终输出
 union DEFECT_FLAGM DefectFlagInM;				//M故障源

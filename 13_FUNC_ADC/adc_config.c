@@ -2,6 +2,19 @@
 #include "adc_config.h"
 #include "stm32f4xx_conf.h"
 
+/* GD32F407 校准位定义（GD 的 ADC_CTL1 = ST 库的 CR2，偏移 0x08） */
+#define GD32_ADC_CTL1_CLB     ((uint32_t)0x00000004)  /* 位2：启动校准（CLB=1） */
+#define GD32_ADC_CTL1_RSTCLB  ((uint32_t)0x00000008)  /* 位3：复位校准寄存器 */
+
+/* 芯片厂商识别结果缓存：0=未知，1=GD32，2=STM32（ADC 初始化时探测一次并缓存） */
+static uint8_t s_ChipVendor = 1;
+
+/* 获取芯片厂商识别结果：1=GD32，2=STM32，0=尚未识别 */
+uint8_t GetChipVendor(void)
+{
+    return s_ChipVendor;
+}
+
 /*******************************************************************************
 * 函数名 : ADC_RCC_Configuration
 * 描  述 : 配置ADC系统时钟
@@ -14,6 +27,9 @@ void ADC_RCC_Configuration(void)
     /* 允许GPIOC、GPIOF时钟 */
     RCC_AHB1PeriphClockCmd(RCC_AHB1Periph_GPIOC | RCC_AHB1Periph_GPIOF, ENABLE);
 
+	//GD32F407需开启ADC1
+	RCC_APB2PeriphClockCmd(RCC_APB2Periph_ADC1, ENABLE);
+	
     /* 允许ADC3时钟 */
     RCC_APB2PeriphClockCmd(RCC_APB2Periph_ADC3, ENABLE);
 
@@ -104,7 +120,7 @@ void ADC_Configuration(void)
 
     /* ADC Common Init **********************************************************/
     ADC_CommonInitStructure.ADC_Mode = ADC_Mode_Independent;
-    ADC_CommonInitStructure.ADC_Prescaler = ADC_Prescaler_Div4;
+    ADC_CommonInitStructure.ADC_Prescaler = ADC_Prescaler_Div2;
     ADC_CommonInitStructure.ADC_DMAAccessMode = ADC_DMAAccessMode_Disabled;
     ADC_CommonInitStructure.ADC_TwoSamplingDelay = ADC_TwoSamplingDelay_20Cycles;
     ADC_CommonInit(&ADC_CommonInitStructure);
@@ -138,6 +154,34 @@ void ADC_Configuration(void)
 
     /* 允许ADC3 */
     ADC_Cmd(ADC3, ENABLE);
+	
+    /* ===== GD32F407 厂商识别 + 校准（合一）=====
+       GD 的 ADC_CTL1(=ST 库的 CR2, 偏移0x08) 有 CLB(bit2)/RSTCLB(bit3) 校准功能位，
+       STM32F407 的 CR2 这两位是保留位(写后被忽略、读回恒0)。
+       写这两位后读回判断：任一位能写回1 → GD32 并等待校准完成；都读回0 → STM32 直接跳过。
+       用 |= 按位写、不覆盖其它位，对 ST 无任何副作用。 */
+    {
+        volatile uint32_t _i;
+        uint32_t r_rstclb, r_clb;
+
+        for (_i = 0; _i < 36000; _i++);             /* 延时稳定(手册要求≥14 ADCCLK，取1ms保守) */
+
+        ADC3->CR2 |= GD32_ADC_CTL1_RSTCLB;           /* 写 RSTCLB(bit3)：GD 有效，ST 保留位无副作用 */
+        r_rstclb = ADC3->CR2 & GD32_ADC_CTL1_RSTCLB; /* 读回 bit3 */
+
+        ADC3->CR2 |= GD32_ADC_CTL1_CLB;              /* 写 CLB(bit2)：GD 有效，ST 保留位无副作用 */
+        r_clb = ADC3->CR2 & GD32_ADC_CTL1_CLB;       /* 读回 bit2 */
+
+        if (r_rstclb || r_clb)                       /* 任一位可写回1 → GD32 */
+        {
+            s_ChipVendor = 1;                        /* GD32 */
+            while (ADC3->CR2 & GD32_ADC_CTL1_CLB);   /* 等 CLB 校准完成(硬件清0) */
+        }
+        else
+        {
+            s_ChipVendor = 2;                        /* STM32 */
+        }
+    }
+	
     ADC_SoftwareStartConv(ADC3);
 }
-

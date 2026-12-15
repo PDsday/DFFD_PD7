@@ -92,7 +92,7 @@ void DMA_Configuration2(void)
     DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_Byte;             //内存数据字长
     DMA_InitStructure.DMA_Mode = DMA_Mode_Normal;								//设置DMA的传输模式：连续不断的循环模式
     DMA_InitStructure.DMA_Priority = DMA_Priority_VeryHigh;                     //设置DMA的优先级别
-    DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Enable;						//DMA_FIFOMode_Disable;
+    DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Disable;						//DMA_FIFOMode_Disable;
     DMA_InitStructure.DMA_FIFOThreshold = DMA_FIFOThreshold_HalfFull;
     DMA_InitStructure.DMA_MemoryBurst = DMA_MemoryBurst_Single;					//DMA_MemoryBurst_INC8;//DMA_MemoryBurst_Single;
     DMA_InitStructure.DMA_PeripheralBurst = DMA_PeripheralBurst_Single;			//DMA_PeripheralBurst_INC8;//DMA_PeripheralBurst_Single;
@@ -364,7 +364,7 @@ void	InUart2SelectFrameAsm(void)
             if ((DSP_ComCMD == 0xC003) && (DSP_ComData == 0xAA55)) 			// 开使能指令
             {
                 //if(Charge_Ctrl_Flag == 1)
-								if ((Charge_Ctrl_Flag == 1) && (ChargeRunEnable ==0))
+				if ((Charge_Ctrl_Flag == 1) && (ChargeRunEnable ==0))
                 {
                     ReadPara(CHARG_CTRL_REG) = 1; 							// 开使能
                 }

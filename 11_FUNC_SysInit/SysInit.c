@@ -7,6 +7,7 @@
 #include "sdcard.h"
 #include "w5500.h"
 #include "adc_config.h"
+#include "CabinetTemp.h"
 #include "dac_config.h"
 #include "sdio_sdcard.h"
 #include "rtc.h"
@@ -170,7 +171,8 @@ void HwInit(void)
     InUart_Configuration();				
     InUart3_Configuration();				
     //SSI_Configuration();				
-    ADC_Configuration();				
+    ADC_Configuration();	
+	CabinetTempAdTable_Select();		//按芯片厂商(GD/ST)切换PT100分度表	
     SD_Card_Init();						
     //My_RTC_Init();	
 	//PVD_Init();
@@ -230,4 +232,3 @@ u8 CANBus_Init(u8 tmpNodeID, u16 bitrate)
     canInit(500);
     return (1);
 }
-

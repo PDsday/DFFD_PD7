@@ -1234,10 +1234,30 @@ void SD_DMA_Config(u32 *mbuf, u32 bufsize, u32 dir)
     DMA_InitStructure.DMA_MemoryDataSize = DMA_MemoryDataSize_Word;         // 存储器数据长度:32位
     DMA_InitStructure.DMA_Mode = DMA_Mode_Normal;                           // 使用普通模式
     DMA_InitStructure.DMA_Priority = DMA_Priority_VeryHigh;                 // 最高优先级
-    DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Enable;                   // FIFO使能
-    DMA_InitStructure.DMA_FIFOThreshold = DMA_FIFOThreshold_Full;           // 全FIFO
-    DMA_InitStructure.DMA_MemoryBurst = DMA_MemoryBurst_INC4;               // 外设突发4次传输
-    DMA_InitStructure.DMA_PeripheralBurst = DMA_PeripheralBurst_INC4;       // 存储器突发4次传输
+	
+	switch (GetChipVendor())
+    {
+        case 2:    /* STM32 → 保持原配置不变 */
+			DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Enable;   						//FIFO使能
+			DMA_InitStructure.DMA_FIFOThreshold = DMA_FIFOThreshold_Full;					//全FIFO
+			DMA_InitStructure.DMA_MemoryBurst = DMA_MemoryBurst_INC4;						//外设突发4次传输
+			DMA_InitStructure.DMA_PeripheralBurst = DMA_PeripheralBurst_INC4;				//存储器突发4次传输
+            break;
+
+        case 1:    /* GD32 → 关闭FIFO */
+			DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Disable;   						//FIFO关闭
+			DMA_InitStructure.DMA_FIFOThreshold = DMA_FIFOThreshold_Full;					//全FIFO
+			DMA_InitStructure.DMA_MemoryBurst = DMA_MemoryBurst_Single;						//单次
+			DMA_InitStructure.DMA_PeripheralBurst = DMA_MemoryBurst_Single;					//单次
+		
+        default:   /* 0=未知或其它异常取值 → 关闭FIFO */
+			DMA_InitStructure.DMA_FIFOMode = DMA_FIFOMode_Disable;   						//FIFO关闭
+			DMA_InitStructure.DMA_FIFOThreshold = DMA_FIFOThreshold_Full;					//全FIFO
+			DMA_InitStructure.DMA_MemoryBurst = DMA_MemoryBurst_Single;						//单次
+			DMA_InitStructure.DMA_PeripheralBurst = DMA_MemoryBurst_Single;					//单次          
+            break;
+    }
+	
     DMA_Init(DMA2_Stream3, &DMA_InitStructure);                             // 初始化DMA Stream
 
     DMA_FlowControllerConfig(DMA2_Stream3, DMA_FlowCtrl_Peripheral); // 外设流控制

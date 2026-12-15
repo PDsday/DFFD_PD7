@@ -1,15 +1,23 @@
 #include "stm32f4xx.h"
 #include "CabinetTemp.h"
 #include "ExternPrototype.h"
+#include "adc_config.h"
 
-u16 Temp_i[6] = {0};
-u16 Temp_Cnt[6] = {0};
-s16 Temp_Now[6] = {0};
-s16 Temp_Old[6] = {0};
-s32 Temp_Sum[6] = {0};
-u16 Pt100_GAIN[6] = {3300,3300,3300,3300,3300,3300};//温度校准增益
-const u16 CabinetTempAdTable[]=
-{	
+/* ===== PT100 分度表（41 点，-50°C~+150°C，每 5°C 一点）===== */
+
+/* GD 芯片分度表（默认启用） */
+const u16 CabinetTempAdTable_GD[] =
+{
+    1870, 1917, 1964, 2007, 2050, 2100, 2150, 2200, 2250, 2293,
+    2335, 2380, 2424, 2470, 2515, 2561, 2607, 2651, 2695, 2739,
+    2783, 2828, 2873, 2912, 2950, 2995, 3040, 3082, 3124, 3165,
+    3205, 3248, 3290, 3329, 3368, 3409, 3450, 3490, 3529, 3567,
+    3605
+};
+
+/* ST 芯片分度表 */
+const u16 CabinetTempAdTable_ST[] =
+{
 	//AD值			温度 PT100阻值Ω
 	1870 	,	//	-50	80.13
 	1912 	,	//	-45		
@@ -53,7 +61,34 @@ const u16 CabinetTempAdTable[]=
 	3586 	,	//	145	
   //3628 		//	150	158.21
 	3638 		//	150	158.21
-};	
+};
+
+/* 当前生效分度表指针，默认指向 GD 表（保持原有默认行为不变） */
+const u16 *CabinetTempAdTable = CabinetTempAdTable_GD;
+
+/* 根据芯片厂商选择分度表（含默认/异常兜底，防止越界与未初始化） */
+void CabinetTempAdTable_Select(void)
+{
+    switch (GetChipVendor())
+    {
+        case 2:    /* STM32 → ST 分度表 */
+            CabinetTempAdTable = CabinetTempAdTable_ST;
+            break;
+
+        case 1:    /* GD32 → GD 分度表（默认） */
+        default:   /* 0=未知或其它异常取值 → 默认 GD 表 */
+            CabinetTempAdTable = CabinetTempAdTable_GD;
+            break;
+    }
+}
+
+u16 Temp_i[6] = {0};
+u16 Temp_Cnt[6] = {0};
+s16 Temp_Now[6] = {0};
+s16 Temp_Old[6] = {0};
+s32 Temp_Sum[6] = {0};
+u16 Pt100_GAIN[6] = {3300,3300,3300,3300,3300,3300};//温度校准增益
+
 /*******************************************************************************
 * 函数名 : 采样折线法求表格间的温度值
 * 描  述 : 温度传感器类型：PT100

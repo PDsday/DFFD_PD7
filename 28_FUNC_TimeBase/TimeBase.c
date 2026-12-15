@@ -221,25 +221,25 @@ void SlowTimeBase(void)						// 1ms时基信号产生
     }
 }
 
-void ChangeNodeState(CO_Data* d)
-{
-	if (d->nodeState == Operational)
-	{
-		if (NoSyncFrameCnt < 100)
-		{
-			NoSyncFrameCnt ++;
-		}
-		else if ((NoSyncFrameCnt >= 100) && (NoSyncFrameCnt <= 101))
-		{
-			NoSyncFrameCnt = 102;
-			setState(&FD_ObjDict_Data, Pre_operational);
-		}
-	}
-	else
-	{
-		NoSyncFrameCnt = 0;
-	}
-}
+// void ChangeNodeState(CO_Data* d)
+// {
+// 	if (d->nodeState == Operational)
+// 	{
+// 		if (NoSyncFrameCnt < 100)
+// 		{
+// 			NoSyncFrameCnt ++;
+// 		}
+// 		else if ((NoSyncFrameCnt >= 100) && (NoSyncFrameCnt <= 101))
+// 		{
+// 			NoSyncFrameCnt = 102;
+// 			setState(&FD_ObjDict_Data, Pre_operational);
+// 		}
+// 	}
+// 	else
+// 	{
+// 		NoSyncFrameCnt = 0;
+// 	}
+// }
 
 void Time1msDeg(void)
 {
@@ -594,7 +594,7 @@ void TIM7_IRQHandler(void)
 			Task10ms();										// 温度检测等低速任务处理
 			//Fan0ErrCheck();									// 底座风机故障检测
             //Fan1ErrCheck();									// 内腔风机故障检测
-			ChangeNodeState(&FD_ObjDict_Data);
+			//ChangeNodeState(&FD_ObjDict_Data);
 			
             TimeCnt = 0;
         }

@@ -30,7 +30,6 @@
 ADC_CONF_EXT vu16 ADC_ConvValue[10];
 
 void ADC_Configuration(void);
+uint8_t GetChipVendor(void);   /* 获取芯片厂商：1=GD32，2=STM32，0=未知 */
 
 #endif
-
-
